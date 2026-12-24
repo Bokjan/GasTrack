@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useState, useMemo, useRef } from 'react';
 import { Row, Col, Card, Statistic, Select, Empty, Spin, Segmented, Space, theme, Tooltip, message } from 'antd';
 import {
   DashboardOutlined,
@@ -68,13 +68,9 @@ export default function StatsPage() {
       const defaultV = vehicles.find((v) => v.is_default) || vehicles[0];
       setSelectedVehicleId(defaultV.id);
     }
-  }, [vehicles]);
+  }, [vehicles, selectedVehicleId]);
 
-  useEffect(() => {
-    if (selectedVehicleId) loadStats();
-  }, [selectedVehicleId, period, selectedYear]);
-
-  const loadStats = async () => {
+  const loadStats = useCallback(async () => {
     const requestId = ++requestIdRef.current;
     setLoading(true);
     try {
@@ -100,7 +96,11 @@ export default function StatsPage() {
     } finally {
       if (requestId === requestIdRef.current) setLoading(false);
     }
-  };
+  }, [selectedVehicleId, period, selectedYear]);
+
+  useEffect(() => {
+    if (selectedVehicleId) loadStats();
+  }, [selectedVehicleId, loadStats]);
 
   const efficiencyUnit = stats?.fuel_efficiency_unit || periodData?.fuel_efficiency_unit || 'L/100km';
 

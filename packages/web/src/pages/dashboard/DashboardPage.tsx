@@ -32,7 +32,7 @@ export default function DashboardPage() {
   useEffect(() => {
     fetchVehicles();
     loadOverview();
-  }, []);
+  }, [fetchVehicles]);
 
   const loadOverview = async () => {
     setStatsLoading(true);

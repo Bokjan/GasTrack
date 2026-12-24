@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   Card,
@@ -61,23 +61,16 @@ export default function RecordListPage() {
   const distanceUnit = isImperial ? 'mi' : 'km';
   const efficiencyUnit = user?.fuel_efficiency_unit || 'L/100km';
 
-  useEffect(() => {
-    if (vehicleId) {
-      loadVehicle();
-      loadRecords(1);
-    }
-  }, [vehicleId]);
-
-  const loadVehicle = async () => {
+  const loadVehicle = useCallback(async () => {
     try {
       const { data } = await vehicleApi.getById(vehicleId!);
       setVehicle(data.data);
     } catch (err) {
       message.error(getApiErrorMessage(err));
     }
-  };
+  }, [vehicleId]);
 
-  const loadRecords = async (p: number) => {
+  const loadRecords = useCallback(async (p: number) => {
     setLoading(true);
     try {
       const { data: resp } = await fuelRecordApi.list(vehicleId!, {
@@ -92,7 +85,14 @@ export default function RecordListPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [vehicleId]);
+
+  useEffect(() => {
+    if (vehicleId) {
+      loadVehicle();
+      loadRecords(1);
+    }
+  }, [vehicleId, loadVehicle, loadRecords]);
 
   const handleDelete = async (recordId: string) => {
     try {

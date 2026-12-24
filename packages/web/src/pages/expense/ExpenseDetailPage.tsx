@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   Card,
@@ -49,18 +49,13 @@ export default function ExpenseDetailPage() {
   const currency = user?.currency_code || 'CNY';
   const userTimezone = user?.timezone;
 
-  useEffect(() => {
-    if (vehicleId && expenseId) {
-      loadData();
-    }
-  }, [vehicleId, expenseId]);
-
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
+    if (!vehicleId || !expenseId) return;
     setLoading(true);
     try {
       const [recordRes, vehicleRes] = await Promise.all([
-        expenseApi.getById(vehicleId!, expenseId!),
-        vehicleApi.getById(vehicleId!),
+        expenseApi.getById(vehicleId, expenseId),
+        vehicleApi.getById(vehicleId),
       ]);
       setRecord(recordRes.data.data);
       setVehicle(vehicleRes.data.data);
@@ -69,7 +64,11 @@ export default function ExpenseDetailPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [vehicleId, expenseId]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   const handleDelete = async () => {
     try {

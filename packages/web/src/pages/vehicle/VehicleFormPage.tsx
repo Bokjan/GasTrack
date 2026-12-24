@@ -51,10 +51,12 @@ export default function VehicleFormPage() {
 
   useEffect(() => {
     if (isEdit) {
+      let cancelled = false;
       setFetching(true);
       vehicleApi
         .getById(id)
         .then(({ data }) => {
+          if (cancelled) return;
           const vehicle = data.data;
           // 后端油箱容量以升存储，按用户单位制展示；电池容量为 kWh
           const unit = isElectricVehicle(vehicle.fuel_type) ? 'kWh' : defaultCapacityUnit;
@@ -67,10 +69,11 @@ export default function VehicleFormPage() {
           });
           setFuelType(vehicle.fuel_type);
         })
-        .catch((err) => message.error(getApiErrorMessage(err)))
-        .finally(() => setFetching(false));
+        .catch((err) => { if (!cancelled) message.error(getApiErrorMessage(err)); })
+        .finally(() => { if (!cancelled) setFetching(false); });
+      return () => { cancelled = true; };
     }
-  }, [id]);
+  }, [id, isEdit, defaultCapacityUnit, form]);
 
   const onFinish = async (values: CreateVehicleRequest & { tank_capacity_unit?: string }) => {
     setLoading(true);

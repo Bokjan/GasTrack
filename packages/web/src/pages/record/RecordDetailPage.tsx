@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useCallback, useEffect, useState, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   Card,
@@ -92,19 +92,14 @@ export default function RecordDetailPage() {
   const efficiencyUnit = record?.efficiency_unit || stats?.fuel_efficiency_unit || user?.fuel_efficiency_unit || 'L/100km';
   const userTimezone = user?.timezone;
 
-  useEffect(() => {
-    if (vehicleId && recordId) {
-      loadData();
-    }
-  }, [vehicleId, recordId]);
-
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
+    if (!vehicleId || !recordId) return;
     setLoading(true);
     try {
       const [recordRes, vehicleRes, statsRes] = await Promise.all([
-        fuelRecordApi.getById(vehicleId!, recordId!),
-        vehicleApi.getById(vehicleId!),
-        statsApi.vehicleStats(vehicleId!),
+        fuelRecordApi.getById(vehicleId, recordId),
+        vehicleApi.getById(vehicleId),
+        statsApi.vehicleStats(vehicleId),
       ]);
       setRecord(recordRes.data.data);
       setVehicle(vehicleRes.data.data);
@@ -114,7 +109,11 @@ export default function RecordDetailPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [vehicleId, recordId]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   const handleDelete = async () => {
     try {
@@ -189,7 +188,7 @@ export default function RecordDetailPage() {
       tankUsage,
       tankCapacity,
     };
-  }, [record, stats, vehicle, isLowerBetter, convert, currency]);
+  }, [record, stats, vehicle, isEv, isImperial, isLowerBetter, convert, currency]);
 
   /** 偏差百分比文字 */
   const diffText = (current: number, avg: number) => {

@@ -139,9 +139,9 @@ export default function RecordFormPage() {
           const vehicles = data.data || [];
           setAllVehicles(vehicles);
           // 如果初始 vehicleId 不在列表中（如被取消共享），清空选择
-          if (selectedVehicleId && !vehicles.some((v: Vehicle) => v.id === selectedVehicleId)) {
-            setSelectedVehicleId(undefined);
-          }
+          setSelectedVehicleId((current) =>
+            current && vehicles.some((v: Vehicle) => v.id === current) ? current : undefined,
+          );
         })
         .catch(() => { /* ignore */ })
         .finally(() => setVehiclesLoading(false));
@@ -191,7 +191,9 @@ export default function RecordFormPage() {
   // 获取车辆信息以判断是否为电动车
   useEffect(() => {
     if (vehicleId) {
+      let cancelled = false;
       vehicleApi.getById(vehicleId).then(({ data }) => {
+        if (cancelled) return;
         const vehicle = data.data;
         const ev = isElectricVehicle(vehicle.fuel_type);
         setVehicleFuelType(vehicle.fuel_type);
@@ -202,8 +204,13 @@ export default function RecordFormPage() {
           form.setFieldValue('fuel_grade', vehicle.fuel_grade);
         }
       }).catch(() => { /* ignore */ });
+      return () => { cancelled = true; };
+    }
+  }, [vehicleId, isEdit, applyEnergy, form]);
 
-      // 加载加油站/充电站建议列表
+  // 加载加油站/充电站建议列表
+  useEffect(() => {
+    if (vehicleId) {
       fuelRecordApi.getStationSuggestions(vehicleId).then(({ data }) => {
         setStationSuggestions(data.data || []);
       }).catch(() => { /* ignore */ });
@@ -212,10 +219,12 @@ export default function RecordFormPage() {
 
   useEffect(() => {
     if (isEdit && vehicleId && recordId) {
+      let cancelled = false;
       setFetching(true);
       fuelRecordApi
         .getById(vehicleId, recordId)
         .then(({ data }) => {
+          if (cancelled) return;
           const record = data.data;
           const values = {
             ...record,
@@ -226,10 +235,11 @@ export default function RecordFormPage() {
           initialValuesRef.current = { ...form.getFieldsValue(true), refuel_date: values.refuel_date.format() };
           setEnergy(record.fuel_unit === 'kWh' ? 'electric' : 'fuel');
         })
-        .catch((err) => message.error(getApiErrorMessage(err)))
-        .finally(() => setFetching(false));
+        .catch((err) => { if (!cancelled) message.error(getApiErrorMessage(err)); })
+        .finally(() => { if (!cancelled) setFetching(false); });
+      return () => { cancelled = true; };
     }
-  }, [vehicleId, recordId]);
+  }, [isEdit, vehicleId, recordId, form, user?.timezone]);
 
   // 自动计算：追踪最后编辑的两个字段，以它们为准计算第三个
   const autoCalc = useCallback(

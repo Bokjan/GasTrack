@@ -44,7 +44,6 @@ export default function ExpenseFormPage() {
   const [vendorSuggestions, setVendorSuggestions] = useState<string[]>([]);
   const [vendorSearch, setVendorSearch] = useState('');
   const [reminders, setReminders] = useState<Reminder[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState<string>('');
   const user = useAuthStore((s) => s.user);
 
   const isEdit = !!expenseId;
@@ -59,12 +58,8 @@ export default function ExpenseFormPage() {
   const preTitle = searchParams.get('title') || '';
   const preReminderId = searchParams.get('reminder_id') || '';
 
-  // 初始化 selectedCategory（来自 URL 参数或默认值）
-  useEffect(() => {
-    if (!isEdit && preCategory) {
-      setSelectedCategory(preCategory);
-    }
-  }, []);
+  // 新建时取 URL 参数或默认值；编辑时待记录加载后设置
+  const [selectedCategory, setSelectedCategory] = useState<string>(isEdit ? '' : preCategory);
 
   // 商家建议筛选
   const vendorOptions = useMemo(() => {
@@ -97,10 +92,12 @@ export default function ExpenseFormPage() {
 
   useEffect(() => {
     if (isEdit && vehicleId && expenseId) {
+      let cancelled = false;
       setFetching(true);
       expenseApi
         .getById(vehicleId, expenseId)
         .then(({ data }) => {
+          if (cancelled) return;
           const record = data.data;
           setSelectedCategory(record.category);
           form.setFieldsValue({
@@ -111,10 +108,11 @@ export default function ExpenseFormPage() {
               : undefined,
           });
         })
-        .catch((err) => message.error(getApiErrorMessage(err)))
-        .finally(() => setFetching(false));
+        .catch((err) => { if (!cancelled) message.error(getApiErrorMessage(err)); })
+        .finally(() => { if (!cancelled) setFetching(false); });
+      return () => { cancelled = true; };
     }
-  }, [vehicleId, expenseId]);
+  }, [isEdit, vehicleId, expenseId, form, user?.timezone]);
 
   const onFinish = async (values: CreateExpenseRequest & { expense_date: dayjs.Dayjs }) => {
     if (!vehicleId) return;

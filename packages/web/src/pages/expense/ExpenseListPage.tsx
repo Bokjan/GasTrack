@@ -76,13 +76,6 @@ export default function ExpenseListPage() {
   const statsCurrency = stats?.currency_code || currency;
   const userTimezone = user?.timezone;
 
-  useEffect(() => {
-    if (vehicleId) {
-      loadVehicle();
-      loadStats();
-    }
-  }, [vehicleId]);
-
   // 关键词输入防抖 300ms 后再查询
   useEffect(() => {
     const timer = window.setTimeout(() => setFilterKeyword(keywordInput.trim()), 300);
@@ -92,23 +85,30 @@ export default function ExpenseListPage() {
   /** 仅采用最近一次列表请求的结果，避免乱序响应覆盖 */
   const requestIdRef = useRef(0);
 
-  const loadVehicle = async () => {
+  const loadVehicle = useCallback(async () => {
     try {
       const { data } = await vehicleApi.getById(vehicleId!);
       setVehicle(data.data);
     } catch (err) {
       message.error(getApiErrorMessage(err));
     }
-  };
+  }, [vehicleId]);
 
-  const loadStats = async () => {
+  const loadStats = useCallback(async () => {
     try {
       const { data } = await expenseApi.getStats(vehicleId!);
       setStats(data.data);
     } catch {
       // silent
     }
-  };
+  }, [vehicleId]);
+
+  useEffect(() => {
+    if (vehicleId) {
+      loadVehicle();
+      loadStats();
+    }
+  }, [vehicleId, loadVehicle, loadStats]);
 
   const loadRecords = useCallback(async (p: number) => {
     const requestId = ++requestIdRef.current;
@@ -138,7 +138,7 @@ export default function ExpenseListPage() {
     if (vehicleId) {
       loadRecords(1);
     }
-  }, [loadRecords]);
+  }, [vehicleId, loadRecords]);
 
   const handleDelete = async (expenseId: string) => {
     try {
