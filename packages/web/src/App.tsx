@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { useAuthStore } from '@gastrack/shared';
 import MainLayout from './layouts/MainLayout';
 import PWAUpdatePrompt from './components/PWAUpdatePrompt';
@@ -31,6 +31,15 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   if (!isAuthenticated) return <Navigate to="/login" replace />;
   return <>{children}</>;
+}
+
+/**
+ * 等待用户资料后再渲染：表单的默认币种、单位与时区只在挂载时读取一次。
+ * 资料加载失败（如离线）时仍放行，使用默认值。
+ */
+function WaitForProfile() {
+  const ready = useAuthStore((s) => !!s.user || s.profileChecked);
+  return ready ? <Outlet /> : <PageFallback />;
 }
 
 /** 已登录时重定向到首页 */
@@ -72,17 +81,19 @@ export default function App() {
       >
         <Route index element={<DashboardPage />} />
         <Route path="vehicles" element={<VehicleListPage />} />
-        <Route path="vehicles/new" element={<VehicleFormPage />} />
-        <Route path="vehicles/:id/edit" element={<VehicleFormPage />} />
         <Route path="vehicles/:vehicleId/records" element={<RecordListPage />} />
-        <Route path="vehicles/:vehicleId/records/new" element={<RecordFormPage />} />
         <Route path="vehicles/:vehicleId/records/:recordId" element={<RecordDetailPage />} />
-        <Route path="vehicles/:vehicleId/records/:recordId/edit" element={<RecordFormPage />} />
         <Route path="vehicles/:vehicleId/expenses" element={<ExpenseListPage />} />
-        <Route path="vehicles/:vehicleId/expenses/new" element={<ExpenseFormPage />} />
         <Route path="vehicles/:vehicleId/expenses/:expenseId" element={<ExpenseDetailPage />} />
-        <Route path="vehicles/:vehicleId/expenses/:expenseId/edit" element={<ExpenseFormPage />} />
-        <Route path="records/new" element={<RecordFormPage />} />
+        <Route element={<WaitForProfile />}>
+          <Route path="vehicles/new" element={<VehicleFormPage />} />
+          <Route path="vehicles/:id/edit" element={<VehicleFormPage />} />
+          <Route path="vehicles/:vehicleId/records/new" element={<RecordFormPage />} />
+          <Route path="vehicles/:vehicleId/records/:recordId/edit" element={<RecordFormPage />} />
+          <Route path="vehicles/:vehicleId/expenses/new" element={<ExpenseFormPage />} />
+          <Route path="vehicles/:vehicleId/expenses/:expenseId/edit" element={<ExpenseFormPage />} />
+          <Route path="records/new" element={<RecordFormPage />} />
+        </Route>
         <Route path="stats" element={<StatsPage />} />
         <Route path="invites" element={<InviteManagePage />} />
         <Route path="reminders" element={<ReminderPage />} />

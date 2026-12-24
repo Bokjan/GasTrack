@@ -11,6 +11,8 @@ interface AuthState {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  /** 用户资料已尝试加载过（无论成功与否），用于区分“加载中”与“加载失败” */
+  profileChecked: boolean;
 
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, nickname: string, inviteCode?: string) => Promise<void>;
@@ -53,6 +55,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   isAuthenticated: !!localStorage.getItem('access_token'),
   isLoading: false,
+  profileChecked: false,
 
   login: async (email, password) => {
     set({ isLoading: true });
@@ -92,7 +95,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       // 忽略登出 API 错误
     } finally {
       clearSessionData();
-      set({ user: null, isAuthenticated: false });
+      set({ user: null, isAuthenticated: false, profileChecked: false });
     }
   },
 
@@ -109,7 +112,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         set({ user: null, isAuthenticated: false });
       }
     } finally {
-      set({ isLoading: false });
+      set({ isLoading: false, profileChecked: true });
     }
   },
 
@@ -125,7 +128,7 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   reset: () => {
     clearSessionData();
-    set({ user: null, isAuthenticated: false, isLoading: false });
+    set({ user: null, isAuthenticated: false, isLoading: false, profileChecked: false });
   },
 }));
 
